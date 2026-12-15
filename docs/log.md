@@ -17,6 +17,7 @@ Date | Qui | Étape ou ticket | Durée (estimée) | Ce qui s'est passé / mal pa
 2026-12-15 | moi | Étape 3 : tickets #2 à #9 | ~1h (dont ~33 min d'agent) | Tickets d'abord découpés par couche ; je les ai fait réviser en tranches verticales
 2026-12-15 | moi | Étape 3 : relecture et corrections des tickets | ~1h | Commit à 21:09 ; 5 problèmes repérés (voir plus bas) ; #9 fermé comme doublon
 2026-12-15 | moi | Étape 4 : ticket #2 (walking skeleton), tentative | ~30 min | Quota gratuit atteint (reset 23:19) ; changer de modèle n'aide pas ; reprise après réinitialisation
+2026-12-15 | moi | Correction des étapes 1 à 3 | ~20 min | Ajout de la spécification locale, de l'ADR de conclusion du prototype et précision des tickets ; aucune fonctionnalité d'application ajoutée
 
 ## Décisions que j'ai prises (mon avis, pas celui de l'agent)
 
