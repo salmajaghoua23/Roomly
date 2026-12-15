@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Roomly</title>
+	<style>
+		:root { color-scheme: light; font-family: Inter, Arial, sans-serif; }
+		body { margin: 0; background: #f4f7fb; color: #16243a; }
+		header { background: #16324f; color: white; padding: 1.25rem 2rem; }
+		main { max-width: 1100px; margin: 0 auto; padding: 2rem; }
+		.toolbar { display: flex; justify-content: space-between; align-items: end; gap: 1rem; margin-bottom: 1.5rem; }
+		select { padding: .65rem; border-radius: 8px; border: 1px solid #b9c4d1; background: white; }
+		.room-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+		.room-card { background: white; border: 1px solid #dde4ec; border-radius: 12px; padding: 1.25rem; box-shadow: 0 4px 12px rgb(22 50 79 / 6%); }
+		.room-card h2 { margin: 0 0 .35rem; font-size: 1.1rem; }
+		.location { color: #5c6b7d; margin: 0 0 .9rem; }
+		.meta { display: flex; justify-content: space-between; gap: .5rem; }
+		.badge { border-radius: 999px; padding: .25rem .55rem; font-size: .8rem; font-weight: 700; background: #e8f1ff; color: #235d9f; }
+		.badge.staff { background: #fff0df; color: #8a4a12; }
+	</style>
+</head>
+<body>
+<header>
+	<h1>Roomly</h1>
+</header>
+<main>
+	<section class="toolbar">
+		<div>
+			<h2>Room directory</h2>
+			<p th:text="${rooms.size()} + ' Rooms available for the day view'">Rooms</p>
+		</div>
+		<label>
+			Acting demo User
+			<select aria-label="Acting demo User">
+				<option th:each="user : ${users}" th:value="${user.id}"
+						th:text="${user.name} + ' · ' + ${#strings.capitalize(#strings.toLowerCase(user.role))}">
+				</option>
+			</select>
+		</label>
+	</section>
+
+	<section class="room-grid" aria-label="Rooms">
+		<article class="room-card" th:each="room : ${rooms}">
+			<h2 th:text="${room.name}">Room name</h2>
+			<p class="location" th:text="${room.location}">Location</p>
+			<div class="meta">
+				<span th:text="'Capacity: ' + ${room.capacity}">Capacity</span>
+				<span class="badge staff" th:if="${room.staffOnly}">Staff only</span>
+				<span class="badge" th:unless="${room.staffOnly}">Open to all</span>
+			</div>
+		</article>
+	</section>
+</main>
+</body>
+</html>
