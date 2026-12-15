@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prototype: Room Free Slots UI</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --free-bg: #ecfdf5;
+            --free-border: #a7f3d0;
+            --free-text: #065f46;
+            --free-accent: #10b981;
+            --booked-bg: #f1f5f9;
+            --booked-border: #e2e8f0;
+            --booked-text: #94a3b8;
+            --border: #e2e8f0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            padding: 2rem 1rem 6rem;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .proto-banner {
+            background-color: #fef3c7;
+            border: 1px solid #fde68a;
+            color: #92400e;
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            margin-bottom: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .proto-tag {
+            background-color: #d97706;
+            color: white;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .room-header {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .room-title-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 0.5rem;
+        }
+
+        .room-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .room-meta {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-bottom: 0.75rem;
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .room-amenities {
+            font-size: 0.85rem;
+            color: #475569;
+            background: #f1f5f9;
+            padding: 0.4rem 0.8rem;
+            border-radius: 6px;
+            display: inline-block;
+        }
+
+        .summary-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1e40af;
+            padding: 0.85rem 1.25rem;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            font-weight: 500;
+        }
+
+        .badge-count {
+            background: #2563eb;
+            color: white;
+            padding: 0.2rem 0.6rem;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        /* Selection alert */
+        .selection-panel {
+            background: #ecfdf5;
+            border: 2px solid #10b981;
+            border-radius: 10px;
+            padding: 1rem 1.25rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .selection-text {
+            color: #065f46;
+            font-weight: 600;
+        }
+
+        .btn-confirm {
+            background: #10b981;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .btn-confirm:hover {
+            background: #059669;
+        }
+
+        /* ==================== VARIANT A: TIMELINE LIST ==================== */
+        .timeline-container {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1rem 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .timeline-item {
+            display: grid;
+            grid-template-columns: 120px 1fr 140px;
+            align-items: center;
+            padding: 1rem 0;
+            border-bottom: 1px solid var(--border);
+            gap: 1rem;
+        }
+        .timeline-item:last-child {
+            border-bottom: none;
+        }
+
+        .timeline-time {
+            font-weight: 600;
+            color: var(--text-main);
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .timeline-track {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .timeline-bar {
+            height: 8px;
+            flex-grow: 1;
+            border-radius: 4px;
+        }
+        .timeline-bar.free {
+            background: var(--free-accent);
+        }
+        .timeline-bar.booked {
+            background: #cbd5e1;
+        }
+
+        .status-badge {
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 0.25rem 0.6rem;
+            border-radius: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .status-badge.free {
+            background: var(--free-bg);
+            color: var(--free-text);
+            border: 1px solid var(--free-border);
+        }
+        .status-badge.booked {
+            background: var(--booked-bg);
+            color: var(--booked-text);
+            border: 1px solid var(--booked-border);
+        }
+
+        .slot-action-btn {
+            display: inline-block;
+            text-align: center;
+            padding: 0.5rem 0.85rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.15s ease;
+        }
+        .slot-action-btn.free {
+            background: var(--primary);
+            color: white;
+        }
+        .slot-action-btn.free:hover {
+            background: var(--primary-hover);
+        }
+        .slot-action-btn.selected {
+            background: #059669;
+            color: white;
+            box-shadow: 0 0 0 2px #a7f3d0;
+        }
+        .slot-action-btn.booked {
+            background: #f1f5f9;
+            color: #94a3b8;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        /* ==================== VARIANT B: SLOT BOARD GRID ==================== */
+        .board-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 1rem;
+        }
+
+        .board-card {
+            border-radius: 10px;
+            padding: 1.25rem 1rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 120px;
+            border: 2px solid transparent;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            text-decoration: none;
+            position: relative;
+        }
+
+        .board-card.free {
+            background: var(--free-bg);
+            border-color: var(--free-border);
+            color: var(--free-text);
+            cursor: pointer;
+        }
+        .board-card.free:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.15);
+            border-color: #10b981;
+        }
+        .board-card.selected {
+            background: #d1fae5;
+            border-color: #059669;
+            box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.3);
+        }
+
+        .board-card.booked {
+            background: #f8fafc;
+            border-color: #e2e8f0;
+            color: #94a3b8;
+            cursor: not-allowed;
+            opacity: 0.75;
+        }
+
+        .card-time {
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        .card-status {
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-top: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .card-action-icon {
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        /* ==================== FLOATING SWITCHER BAR ==================== */
+        .proto-switcher {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #0f172a;
+            color: white;
+            padding: 0.5rem 0.75rem;
+            border-radius: 9999px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            z-index: 9999;
+            font-size: 0.875rem;
+            user-select: none;
+            border: 1px solid #334155;
+        }
+
+        .switcher-btn {
+            background: #1e293b;
+            color: #f8fafc;
+            border: 1px solid #475569;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            text-decoration: none;
+            font-weight: bold;
+            transition: background 0.15s ease;
+        }
+        .switcher-btn:hover {
+            background: #334155;
+            color: white;
+        }
+
+        .switcher-label {
+            font-weight: 600;
+            padding: 0 0.5rem;
+            white-space: nowrap;
+        }
+        .switcher-hint {
+            color: #94a3b8;
+            font-size: 0.75rem;
+            margin-left: 0.25rem;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Prototype Warning Header -->
+    <div class="proto-banner">
+        <div>
+            <span class="proto-tag">Prototype</span>
+            &nbsp; UI Exploration: Two ways of displaying a room's free slots for one day
+        </div>
+        <div style="font-size: 0.8rem; color: #78350f;">Throwaway Code</div>
+    </div>
+
+    <!-- Room Details Header -->
+    <div class="room-header">
+        <div class="room-title-row">
+            <h1 class="room-title" th:text="${room.name}">Study Room B</h1>
+            <span class="status-badge free" th:text="${dateLabel}">Monday, Dec 14, 2026</span>
+        </div>
+        <div class="room-meta">
+            <span>📍 <span th:text="${room.location}">Building C · Floor 2</span></span>
+            <span>👥 Capacity: <strong th:text="${room.capacity}">6</strong> people</span>
+            <span>🔒 Access: Student &amp; Staff</span>
+        </div>
+        <div class="room-amenities">
+            ⚡ Equipment: <span th:text="${room.amenities}">Whiteboard, 4K Monitor, Power Outlets</span>
+        </div>
+    </div>
+
+    <!-- Free Slots Summary Bar -->
+    <div class="summary-bar">
+        <div>
+            📅 <strong>Daily Schedule Summary:</strong>
+            <span th:text="${freeCount}">7</span> of <span th:text="${totalCount}">12</span> slots free today (<span th:text="${bookedCount}">5</span> booked)
+        </div>
+        <span class="badge-count" th:text="${freeCount + ' Free Slots'}">7 Free Slots</span>
+    </div>
+
+    <!-- Selected Slot Notification (State surface) -->
+    <div class="selection-panel" th:if="${selectedSlot != null}">
+        <div class="selection-text">
+            ✓ Selected Slot: <strong th:text="${selectedSlot}">10:00 - 11:00</strong>
+        </div>
+        <a th:href="@{/prototype/room-slots(variant=${variant})}" class="btn-confirm">Clear Selection</a>
+    </div>
+
+    <!-- ==================== VARIANT A: TIMELINE LIST ==================== -->
+    <div th:if="${variant == 'A'}" class="timeline-container">
+        <h2 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 1rem; color: #334155;">
+            Variant A: Chronological Timeline Schedule
+        </h2>
+        <div th:each="slot : ${slots}" class="timeline-item">
+            <div class="timeline-time" th:text="${slot.label}">08:00 - 09:00</div>
+            
+            <div class="timeline-track">
+                <div class="timeline-bar" th:classappend="${slot.status == 'Free' ? 'free' : 'booked'}"></div>
+                <span class="status-badge" 
+                      th:classappend="${slot.status == 'Free' ? 'free' : 'booked'}" 
+                      th:text="${slot.status}">Free</span>
+            </div>
+
+            <div>
+                <a th:if="${slot.status == 'Free'}"
+                   th:href="@{/prototype/room-slots(variant='A', selectedSlot=${slot.label})}"
+                   class="slot-action-btn free"
+                   th:classappend="${slot.label == selectedSlot ? 'selected' : ''}"
+                   th:text="${slot.label == selectedSlot ? '✓ Selected' : 'Select Slot'}">
+                    Select Slot
+                </a>
+                <span th:if="${slot.status == 'Booked'}" class="slot-action-btn booked">
+                    Unavailable
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== VARIANT B: SLOT BOARD GRID ==================== -->
+    <div th:if="${variant == 'B'}">
+        <h2 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 1rem; color: #334155;">
+            Variant B: High-Contrast Slot Board Grid
+        </h2>
+        <div class="board-grid">
+            <th:block th:each="slot : ${slots}">
+                <!-- Free slot card -->
+                <a th:if="${slot.status == 'Free'}"
+                   th:href="@{/prototype/room-slots(variant='B', selectedSlot=${slot.label})}"
+                   class="board-card free"
+                   th:classappend="${slot.label == selectedSlot ? 'selected' : ''}">
+                    <div class="card-time" th:text="${slot.label}">08:00 - 09:00</div>
+                    <div class="card-status">
+                        <span th:text="${slot.label == selectedSlot ? '✓ Selected' : 'Available'}">Available</span>
+                        <span class="card-action-icon">+</span>
+                    </div>
+                </a>
+
+                <!-- Booked slot card -->
+                <div th:if="${slot.status == 'Booked'}" class="board-card booked">
+                    <div class="card-time" th:text="${slot.label}">09:00 - 10:00</div>
+                    <div class="card-status">
+                        <span>Booked</span>
+                        <span>🔒</span>
+                    </div>
+                </div>
+            </th:block>
+        </div>
+    </div>
+
+    <!-- ==================== FLOATING PROTOTYPE SWITCHER ==================== -->
+    <div class="proto-switcher">
+        <a id="prev-variant-btn" 
+           th:href="@{/prototype/room-slots(variant=${variant == 'A' ? 'B' : 'A'}, selectedSlot=${selectedSlot})}"
+           class="switcher-btn" title="Previous variant (Left arrow)">
+            ←
+        </a>
+        
+        <span class="switcher-label">
+            Variant <span th:text="${variant}">A</span>: <span th:text="${variantName}">Timeline List</span>
+            <span class="switcher-hint">(Use ← → keys)</span>
+        </span>
+        
+        <a id="next-variant-btn" 
+           th:href="@{/prototype/room-slots(variant=${variant == 'A' ? 'B' : 'A'}, selectedSlot=${selectedSlot})}"
+           class="switcher-btn" title="Next variant (Right arrow)">
+            →
+        </a>
+    </div>
+
+    <!-- Keyboard Navigation Script -->
+    <script>
+        document.addEventListener('keydown', function(event) {
+            // Ignore arrow keys if user is typing in an input or textarea
+            const tag = document.activeElement.tagName.toLowerCase();
+            if (tag === 'input' || tag === 'textarea' || document.activeElement.isContentEditable) {
+                return;
+            }
+
+            if (event.key === 'ArrowLeft') {
+                const prevBtn = document.getElementById('prev-variant-btn');
+                if (prevBtn) prevBtn.click();
+            } else if (event.key === 'ArrowRight') {
+                const nextBtn = document.getElementById('next-variant-btn');
+                if (nextBtn) nextBtn.click();
+            }
+        });
+    </script>
+</body>
+</html>
