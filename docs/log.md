@@ -19,6 +19,7 @@ Date | Qui | Étape ou ticket | Durée (estimée) | Ce qui s'est passé / mal pa
 2026-12-15 | moi | Étape 4 : ticket #2 (walking skeleton), tentative | ~30 min | Quota gratuit atteint (reset 23:19) ; changer de modèle n'aide pas ; reprise après réinitialisation
 2026-12-15 | moi | Correction des étapes 1 à 3 | ~20 min | Ajout de la spécification locale, de l'ADR de conclusion du prototype et précision des tickets ; aucune fonctionnalité d'application ajoutée
 2026-12-15 | Copilot | Étape 4 : ticket #2 walking skeleton | ~30 min | Ajout des 6 Rooms, 4 Users, le BookingService, la page `/day`, le seeding H2 et 3 tests MockMvc/service ; `mvnw test` vert
+2026-12-15 | Copilot | Étape 4 : ticket #3 day view | ~35 min | Test rouge confirmé pour l'attribut `availability`, puis ajout des 12 Slots, des vues Room×Slot, du créneau/début par défaut pilotés par `Clock`, des données Booked et 9 tests au total ; `mvnw verify` vert
 
 ## Décisions que j'ai prises (mon avis, pas celui de l'agent)
 

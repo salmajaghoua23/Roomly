@@ -8,6 +8,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.LocalDate;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -16,6 +22,12 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import edu.campus.booking.room.Role;
 import edu.campus.booking.room.Room;
+import edu.campus.booking.room.RoomRepository;
+import edu.campus.booking.room.DemoUserRepository;
+import edu.campus.booking.room.DemoUser;
+import edu.campus.booking.booking.Booking;
+import edu.campus.booking.booking.BookingRepository;
+import org.junit.jupiter.api.BeforeEach;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -26,6 +38,20 @@ class BookingWalkingSkeletonTests {
 
 	@Autowired
 	private MockMvc mockMvc;
+
+	@Autowired
+	private RoomRepository roomRepository;
+
+	@Autowired
+	private DemoUserRepository demoUserRepository;
+
+	@Autowired
+	private BookingRepository bookingRepository;
+
+	@BeforeEach
+	void clearBookings() {
+		bookingRepository.deleteAll();
+	}
 
 	@Test
 	void seedCreatesSixRoomsAndFourDemoUsers() {
@@ -55,5 +81,73 @@ class BookingWalkingSkeletonTests {
 		mockMvc.perform(get("/"))
 				.andExpect(status().is3xxRedirection())
 				.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl("/day"));
+	}
+
+	@Test
+	void dayPageRendersEveryRoomSlotCombinationAsFree() throws Exception {
+		mockMvc.perform(get("/day").param("date", "2026-12-15").param("slot", "08:00"))
+				.andExpect(status().isOk())
+				.andExpect(model().attributeExists("availability"))
+				.andExpect(content().string(containsString("08:00 - 09:00")))
+				.andExpect(content().string(containsString("19:00 - 20:00")));
+
+		org.springframework.test.web.servlet.MvcResult result = mockMvc.perform(get("/day"))
+				.andExpect(status().isOk())
+				.andReturn();
+		assertThat(result.getResponse().getContentAsString().split("Free", -1)).hasSizeGreaterThanOrEqualTo(73);
+	}
+
+	@Test
+	void availabilityContainsExactlySixRoomsAndTwelveSlots() {
+		BookingService.DayView dayView = bookingService.getDayView(LocalDate.of(2026, 12, 15));
+
+		assertThat(dayView.rooms()).hasSize(6);
+		assertThat(dayView.rooms())
+				.allSatisfy(room -> assertThat(room.slots()).hasSize(12));
+		assertThat(dayView.rooms())
+				.flatExtracting(BookingService.RoomAvailability::slots)
+				.allSatisfy(slot -> assertThat(slot.state()).isEqualTo("Free"));
+	}
+
+	@Test
+	void defaultDateAndSlotUseInjectedClock() {
+		Clock morning = Clock.fixed(
+				Instant.parse("2026-12-15T07:30:00Z"),
+				ZoneId.of("UTC"));
+		BookingService morningService = new BookingService(null, null, null, morning);
+
+		assertThat(morningService.defaultDate()).isEqualTo(LocalDate.of(2026, 12, 15));
+		assertThat(morningService.defaultSlot()).isEqualTo(LocalTime.of(8, 0));
+
+		Clock evening = Clock.fixed(
+				Instant.parse("2026-12-15T20:00:00Z"),
+				ZoneId.of("UTC"));
+		BookingService eveningService = new BookingService(null, null, null, evening);
+
+		assertThat(eveningService.defaultDate()).isEqualTo(LocalDate.of(2026, 12, 16));
+		assertThat(eveningService.defaultSlot()).isEqualTo(LocalTime.of(8, 0));
+	}
+
+	@Test
+	void bookedSlotShowsUserAndPurpose() {
+		Room room = roomRepository.findAllByOrderByIdAsc().get(0);
+		DemoUser user = demoUserRepository.findAllByOrderByIdAsc().get(0);
+		bookingRepository.save(new Booking(
+				room,
+				user,
+				LocalDate.of(2026, 12, 15),
+				LocalTime.of(9, 0),
+				"Study session"));
+
+		BookingService.DayView dayView = bookingService.getDayView(LocalDate.of(2026, 12, 15));
+		BookingService.RoomAvailability roomAvailability = dayView.rooms().get(0);
+		BookingService.SlotAvailability bookedSlot = roomAvailability.slots().stream()
+				.filter(slot -> slot.slot().start().equals(LocalTime.of(9, 0)))
+				.findFirst()
+				.orElseThrow();
+
+		assertThat(bookedSlot.state()).isEqualTo("Booked");
+		assertThat(bookedSlot.userName()).isEqualTo("Amina");
+		assertThat(bookedSlot.purpose()).isEqualTo("Study session");
 	}
 }
