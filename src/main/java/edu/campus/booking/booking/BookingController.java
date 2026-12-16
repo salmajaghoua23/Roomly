@@ -30,14 +30,14 @@ public class BookingController {
 	public String day(@RequestParam(required = false) LocalDate date,
 			@RequestParam(required = false) String slot,
 			@RequestParam(required = false) Long userId, Model model) {
-		BookingService.DayView dayView = bookingService.getDayView(date);
 		var users = bookingService.getDemoUsers();
+		Long selectedUserId = userId != null ? userId : users.getFirst().getId();
+		BookingService.DayView dayView = bookingService.getDayView(date, selectedUserId);
 		model.addAttribute("rooms", bookingService.getRooms());
 		model.addAttribute("users", users);
 		model.addAttribute("availability", dayView);
 		model.addAttribute("selectedDate", dayView.date());
 		model.addAttribute("selectedSlot", slot != null ? slot : dayView.selectedSlot().toString());
-		Long selectedUserId = userId != null ? userId : users.getFirst().getId();
 		model.addAttribute("selectedUserId", selectedUserId);
 		model.addAttribute("selectedUserIsStudent", users.stream()
 				.filter(user -> user.getId().equals(selectedUserId))
@@ -54,6 +54,18 @@ public class BookingController {
 		try {
 			bookingService.createBooking(userId, roomId, date, startTime, purpose);
 			redirectAttributes.addFlashAttribute("message", "Booking created successfully.");
+		} catch (BookingRefusedException exception) {
+			redirectAttributes.addFlashAttribute("message", exception.getMessage());
+		}
+		return "redirect:/day?date=" + date + "&userId=" + userId;
+	}
+
+	@PostMapping("/cancel")
+	public String cancel(@RequestParam Long bookingId, @RequestParam Long userId,
+			@RequestParam LocalDate date, RedirectAttributes redirectAttributes) {
+		try {
+			bookingService.cancelBooking(bookingId, userId);
+			redirectAttributes.addFlashAttribute("message", "Booking cancelled successfully.");
 		} catch (BookingRefusedException exception) {
 			redirectAttributes.addFlashAttribute("message", exception.getMessage());
 		}

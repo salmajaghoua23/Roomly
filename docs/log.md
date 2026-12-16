@@ -22,6 +22,7 @@ Date | Qui | Étape ou ticket | Durée (estimée) | Ce qui s'est passé / mal pa
 2026-12-15 | Copilot | Étape 4 : ticket #3 day view | ~35 min | Test rouge confirmé pour l'attribut `availability`, puis ajout des 12 Slots, des vues Room×Slot, du créneau/début par défaut pilotés par `Clock`, des données Booked et 9 tests au total ; `mvnw verify` vert
 2026-12-16 | Copilot | Étape 4 : ticket #4 booking | ~1h | Test de service et MockMvc d'abord rouge ; ajout de création en H2, Purpose limité à 100 caractères, formulaire et message de résultat. Test manuel navigateur a révélé l'action visible sur un créneau passé ; celle-ci est désormais masquée et testée. `mvnw verify` et réservation via navigateur validés.
 2026-12-16 | Copilot | Étape 4 : ticket #5 Staff-only | ~45 min | Tests service et MockMvc d'abord rouges ; étudiants refusés côté service même sur requête forgée, staff autorisé, action désactivée sur la page. `mvnw verify` (18 tests) et vérification navigateur validés.
+2026-12-16 | Copilot | Étape 4 : ticket #6 cancellation | ~45 min | Tests rouge pour l'absence de cancelBooking ; implémentation suppression, vérification auteur et heure, action web et feedback. `mvnw verify` vert avec 23 tests ; réservation puis annulation manuelles validées dans le navigateur.
 
 ## Décisions que j'ai prises (mon avis, pas celui de l'agent)
 
