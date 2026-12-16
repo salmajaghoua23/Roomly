@@ -114,7 +114,7 @@ class BookingRefusalTests {
 		createBooking(user.getId(), room.getId(), date, LocalTime.of(9, 0), null);
 
 		assertRefused(() -> createBooking(secondUser().getId(), room.getId(), date, LocalTime.of(9, 0), null),
-				"Room is already Booked for this Slot.", 1);
+				BookingRefusedException.DOUBLE_BOOKING_MESSAGE, 1);
 	}
 
 	@Test
@@ -125,7 +125,7 @@ class BookingRefusalTests {
 		Room anotherRoom = roomRepository.findAllByOrderByIdAsc().get(1);
 
 		assertRefused(() -> createBooking(user.getId(), anotherRoom.getId(), date, LocalTime.of(9, 0), null),
-				"User already has a Booking in this Slot.", 1);
+				BookingRefusedException.DOUBLE_BOOKING_MESSAGE, 1);
 	}
 
 	@Test
