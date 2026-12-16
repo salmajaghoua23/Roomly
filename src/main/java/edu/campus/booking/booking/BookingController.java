@@ -5,10 +5,12 @@ import java.time.LocalTime;
 
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import edu.campus.booking.room.Role;
 
 @Controller
 public class BookingController {
@@ -35,7 +37,13 @@ public class BookingController {
 		model.addAttribute("availability", dayView);
 		model.addAttribute("selectedDate", dayView.date());
 		model.addAttribute("selectedSlot", slot != null ? slot : dayView.selectedSlot().toString());
-		model.addAttribute("selectedUserId", userId != null ? userId : users.getFirst().getId());
+		Long selectedUserId = userId != null ? userId : users.getFirst().getId();
+		model.addAttribute("selectedUserId", selectedUserId);
+		model.addAttribute("selectedUserIsStudent", users.stream()
+				.filter(user -> user.getId().equals(selectedUserId))
+				.findFirst()
+				.map(user -> user.getRole() == Role.STUDENT)
+				.orElse(true));
 		return "day";
 	}
 
