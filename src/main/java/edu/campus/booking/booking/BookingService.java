@@ -77,7 +77,29 @@ public class BookingService {
 		return bookingRepository.save(new Booking(room, user, date, slot.start(), cleanedPurpose));
 	}
 
+	@Transactional
+	public void cancelBooking(Long bookingId, Long userId) {
+		DemoUser user = demoUserRepository.findById(userId)
+				.orElseThrow(() -> new BookingRefusedException("Unknown User."));
+		Booking booking = bookingRepository.findById(bookingId)
+				.orElseThrow(() -> new BookingRefusedException("Booking not found."));
+		if (!booking.getUser().getId().equals(user.getId())) {
+			throw new BookingRefusedException("Only the Booking author can cancel this Booking.");
+		}
+		LocalDate today = LocalDate.now(clock);
+		if (booking.getDate().isBefore(today)
+				|| (booking.getDate().equals(today)
+						&& !booking.getStartTime().isAfter(LocalTime.now(clock)))) {
+			throw new BookingRefusedException("Slot already started.");
+		}
+		bookingRepository.delete(booking);
+	}
+
 	public DayView getDayView(LocalDate requestedDate) {
+		return getDayView(requestedDate, null);
+	}
+
+	public DayView getDayView(LocalDate requestedDate, Long actingUserId) {
 		LocalDate date = requestedDate != null ? requestedDate : defaultDate();
 		List<Booking> bookings = bookingRepository.findByDate(date);
 		Map<String, Booking> bookingsByRoomAndSlot = bookings.stream()
@@ -87,23 +109,28 @@ public class BookingService {
 
 		List<RoomAvailability> rooms = getRooms().stream()
 				.map(room -> new RoomAvailability(room, Slot.ALL.stream()
-						.map(slot -> toSlotAvailability(room, slot, date, bookingsByRoomAndSlot))
+						.map(slot -> toSlotAvailability(room, slot, date, actingUserId, bookingsByRoomAndSlot))
 						.toList()))
 				.toList();
 
 		return new DayView(date, defaultSlot(), rooms);
 	}
 
-	private SlotAvailability toSlotAvailability(Room room, Slot slot, LocalDate date,
+	private SlotAvailability toSlotAvailability(Room room, Slot slot, LocalDate date, Long actingUserId,
 			Map<String, Booking> bookingsByRoomAndSlot) {
 		Booking booking = bookingsByRoomAndSlot.get(room.getId() + ":" + slot.start());
 		if (booking == null) {
 			LocalDate today = LocalDate.now(clock);
 			boolean withinHorizon = !date.isBefore(today) && !date.isAfter(today.plusDays(30));
 			boolean notStarted = date.isAfter(today) || slot.start().isAfter(LocalTime.now(clock));
-			return new SlotAvailability(slot, "Free", null, null, withinHorizon && notStarted);
+			return new SlotAvailability(slot, "Free", null, null, withinHorizon && notStarted, null, false);
 		}
-		return new SlotAvailability(slot, "Booked", booking.getUser().getName(), booking.getPurpose(), false);
+		boolean bookingAuthor = actingUserId != null && booking.getUser().getId().equals(actingUserId);
+		LocalDate today = LocalDate.now(clock);
+		boolean notStarted = date.isAfter(today)
+				|| (date.equals(today) && slot.start().isAfter(LocalTime.now(clock)));
+		return new SlotAvailability(slot, "Booked", booking.getUser().getName(), booking.getPurpose(),
+				false, booking.getId(), bookingAuthor && notStarted);
 	}
 
 	public LocalDate defaultDate() {
@@ -129,7 +156,8 @@ public class BookingService {
 	public record RoomAvailability(Room room, List<SlotAvailability> slots) {
 	}
 
-	public record SlotAvailability(Slot slot, String state, String userName, String purpose, boolean bookable) {
+	public record SlotAvailability(Slot slot, String state, String userName, String purpose, boolean bookable,
+			Long bookingId, boolean cancelable) {
 	}
 
 	public record DayView(LocalDate date, LocalTime selectedSlot, List<RoomAvailability> rooms) {
