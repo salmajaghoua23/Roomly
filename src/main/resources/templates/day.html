@@ -24,6 +24,10 @@
 		.slot.booked { background: #fff7ee; border-color: #e9c89b; }
 		.slot strong { display: block; font-size: .82rem; }
 		.state { font-size: .78rem; margin-top: .25rem; }
+		.slot form { margin-top: .5rem; }
+		.slot input { box-sizing: border-box; width: 100%; padding: .4rem; margin-bottom: .35rem; }
+		button { cursor: pointer; border: 0; border-radius: 7px; background: #235d9f; color: white; padding: .55rem .7rem; }
+		.message { padding: .8rem 1rem; border-radius: 8px; background: #e8f1ff; margin-bottom: 1rem; }
 	</style>
 </head>
 <body>
@@ -31,6 +35,7 @@
 	<h1>Roomly</h1>
 </header>
 <main>
+	<p class="message" th:if="${message}" th:text="${message}" role="status">Status message</p>
 	<section class="toolbar">
 		<div>
 			<h2>Room availability</h2>
@@ -45,10 +50,12 @@
 				Acting demo User
 				<select name="userId" aria-label="Acting demo User">
 					<option th:each="user : ${users}" th:value="${user.id}"
+							th:selected="${user.id == selectedUserId}"
 							th:text="${user.name} + ' · ' + ${#strings.capitalize(#strings.toLowerCase(user.role))}">
 					</option>
 				</select>
 			</label>
+			<button type="submit">Show availability</button>
 		</form>
 	</section>
 
@@ -70,6 +77,15 @@
 						<span th:text="${slot.userName}">User</span>
 						<span th:if="${slot.purpose}" th:text="' · ' + ${slot.purpose}">Purpose</span>
 					</div>
+					<form th:if="${slot.state == 'Free' and slot.bookable}" method="post" action="/book">
+						<input type="hidden" name="roomId" th:value="${roomAvailability.room.id}">
+						<input type="hidden" name="userId" th:value="${selectedUserId}">
+						<input type="hidden" name="date" th:value="${availability.date}">
+						<input type="hidden" name="startTime" th:value="${slot.slot.start}">
+						<input type="text" name="purpose" maxlength="100" placeholder="Purpose (optional)"
+							   aria-label="Purpose (optional)">
+						<button type="submit">Book</button>
+					</form>
 				</div>
 			</div>
 		</article>
