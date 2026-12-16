@@ -110,6 +110,22 @@ class BookingWalkingSkeletonTests {
 	}
 
 	@Test
+	void slotsAlreadyStartedTodayAreNotBookable() {
+		Clock fixedClock = Clock.fixed(
+				Instant.parse("2026-12-15T10:30:00Z"),
+				ZoneId.of("UTC"));
+		BookingService fixedClockService = new BookingService(
+				roomRepository, demoUserRepository, bookingRepository, fixedClock);
+
+		BookingService.RoomAvailability room = fixedClockService.getDayView(LocalDate.of(2026, 12, 15))
+				.rooms().getFirst();
+
+		assertThat(room.slots().get(1).bookable()).isFalse();
+		assertThat(room.slots().get(2).bookable()).isFalse();
+		assertThat(room.slots().get(3).bookable()).isTrue();
+	}
+
+	@Test
 	void defaultDateAndSlotUseInjectedClock() {
 		Clock morning = Clock.fixed(
 				Instant.parse("2026-12-15T07:30:00Z"),
