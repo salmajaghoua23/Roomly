@@ -42,6 +42,9 @@ public class BookingService {
 
 	@Transactional
 	public Booking createBooking(Long userId, Long roomId, LocalDate date, LocalTime startTime, String purpose) {
+		if (userId == null || roomId == null) {
+			throw new BookingRefusedException("Select a User and Room.");
+		}
 		DemoUser user = demoUserRepository.findById(userId)
 				.orElseThrow(() -> new BookingRefusedException("Unknown User."));
 		Room room = roomRepository.findById(roomId)

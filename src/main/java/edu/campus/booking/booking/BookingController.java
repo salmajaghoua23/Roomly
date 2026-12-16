@@ -2,6 +2,7 @@ package edu.campus.booking.booking;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.format.DateTimeParseException;
 
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -48,16 +49,24 @@ public class BookingController {
 	}
 
 	@PostMapping("/book")
-	public String book(@RequestParam Long roomId, @RequestParam Long userId,
-			@RequestParam LocalDate date, @RequestParam LocalTime startTime,
+	public String book(@RequestParam(required = false) String roomId,
+			@RequestParam(required = false) String userId,
+			@RequestParam(required = false) String date,
+			@RequestParam(required = false) String startTime,
 			@RequestParam(required = false) String purpose, RedirectAttributes redirectAttributes) {
+		Long parsedUserId = null;
+		LocalDate parsedDate = null;
 		try {
-			bookingService.createBooking(userId, roomId, date, startTime, purpose);
+			parsedUserId = parseId(userId, "User");
+			Long parsedRoomId = parseId(roomId, "Room");
+			parsedDate = parseDate(date);
+			LocalTime parsedStartTime = parseStartTime(startTime);
+			bookingService.createBooking(parsedUserId, parsedRoomId, parsedDate, parsedStartTime, purpose);
 			redirectAttributes.addFlashAttribute("message", "Booking created successfully.");
 		} catch (BookingRefusedException exception) {
 			redirectAttributes.addFlashAttribute("message", exception.getMessage());
 		}
-		return "redirect:/day?date=" + date + "&userId=" + userId;
+		return "redirect:" + dayUrl(parsedDate, parsedUserId);
 	}
 
 	@PostMapping("/cancel")
@@ -70,5 +79,51 @@ public class BookingController {
 			redirectAttributes.addFlashAttribute("message", exception.getMessage());
 		}
 		return "redirect:/day?date=" + date + "&userId=" + userId;
+	}
+
+	private Long parseId(String value, String field) {
+		if (value == null || value.isBlank()) {
+			return null;
+		}
+		try {
+			return Long.valueOf(value);
+		} catch (NumberFormatException exception) {
+			throw new BookingRefusedException("Invalid " + field + ".");
+		}
+	}
+
+	private LocalDate parseDate(String value) {
+		if (value == null || value.isBlank()) {
+			return null;
+		}
+		try {
+			return LocalDate.parse(value);
+		} catch (DateTimeParseException exception) {
+			throw new BookingRefusedException("Invalid date.");
+		}
+	}
+
+	private LocalTime parseStartTime(String value) {
+		if (value == null || value.isBlank()) {
+			return null;
+		}
+		try {
+			return LocalTime.parse(value);
+		} catch (DateTimeParseException exception) {
+			throw new BookingRefusedException("Invalid Slot.");
+		}
+	}
+
+	private String dayUrl(LocalDate date, Long userId) {
+		StringBuilder url = new StringBuilder("/day");
+		if (date != null) {
+			url.append("?date=").append(date);
+			if (userId != null) {
+				url.append("&userId=").append(userId);
+			}
+		} else if (userId != null) {
+			url.append("?userId=").append(userId);
+		}
+		return url.toString();
 	}
 }
