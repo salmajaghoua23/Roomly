@@ -24,6 +24,7 @@ Date | Qui | Étape ou ticket | Durée (estimée) | Ce qui s'est passé / mal pa
 2026-12-16 | Copilot | Étape 4 : ticket #5 Staff-only | ~45 min | Tests service et MockMvc d'abord rouges ; étudiants refusés côté service même sur requête forgée, staff autorisé, action désactivée sur la page. `mvnw verify` (18 tests) et vérification navigateur validés.
 2026-12-16 | Copilot | Étape 4 : ticket #6 cancellation | ~45 min | Tests rouge pour l'absence de cancelBooking ; implémentation suppression, vérification auteur et heure, action web et feedback. `mvnw verify` vert avec 23 tests ; réservation puis annulation manuelles validées dans le navigateur.
 2026-12-16 | Copilot | Étape 4 : ticket #7 refus | ~45 min | Tests service et MockMvc d'abord rouges sur identifiants absents et champs manquants/mal formés ; refus explicites pour les sélections invalides et tests de non-création couvrant les règles restantes. Vérification ciblée `BookingRefusalTests` verte (12 tests).
+2026-12-16 | Copilot | Étape 4 : ticket #8 concurrence | ~45 min | Tests rouge sur l'exception DB brute en course simultanée ; traduction ciblée des deux contraintes d'unicité en refus lisible, contrôle des deux contraintes H2, test concurrent synchronisé et feedback MockMvc. Tests ciblés verts (15 tests).
 
 ## Décisions que j'ai prises (mon avis, pas celui de l'agent)
 

@@ -4,9 +4,11 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -72,12 +74,36 @@ public class BookingService {
 		}
 		String cleanedPurpose = purpose == null || purpose.isBlank() ? null : purpose.trim();
 		if (bookingRepository.existsByRoomIdAndDateAndStartTime(roomId, date, slot.start())) {
-			throw new BookingRefusedException("Room is already Booked for this Slot.");
+			throw new BookingRefusedException(BookingRefusedException.DOUBLE_BOOKING_MESSAGE);
 		}
 		if (bookingRepository.existsByUserIdAndDateAndStartTime(userId, date, slot.start())) {
-			throw new BookingRefusedException("User already has a Booking in this Slot.");
+			throw new BookingRefusedException(BookingRefusedException.DOUBLE_BOOKING_MESSAGE);
 		}
-		return bookingRepository.save(new Booking(room, user, date, slot.start(), cleanedPurpose));
+		try {
+			return bookingRepository.saveAndFlush(new Booking(room, user, date, slot.start(), cleanedPurpose));
+		} catch (DataIntegrityViolationException exception) {
+			if (isBookingUniqueConstraint(exception)) {
+				throw new BookingRefusedException(BookingRefusedException.DOUBLE_BOOKING_MESSAGE, exception);
+			}
+			throw exception;
+		}
+	}
+
+	private boolean isBookingUniqueConstraint(DataIntegrityViolationException exception) {
+		Throwable cause = exception;
+		while (cause != null) {
+			if (cause instanceof org.hibernate.exception.ConstraintViolationException violation) {
+				String constraintName = violation.getConstraintName();
+				if (constraintName == null) {
+					return false;
+				}
+				String normalizedName = constraintName.toUpperCase(Locale.ROOT);
+				return normalizedName.contains("UK_BOOKING_ROOM_SLOT")
+						|| normalizedName.contains("UK_BOOKING_USER_SLOT");
+			}
+			cause = cause.getCause();
+		}
+		return false;
 	}
 
 	@Transactional
