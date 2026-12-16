@@ -77,7 +77,8 @@
 						<span th:text="${slot.userName}">User</span>
 						<span th:if="${slot.purpose}" th:text="' · ' + ${slot.purpose}">Purpose</span>
 					</div>
-					<form th:if="${slot.state == 'Free' and slot.bookable}" method="post" action="/book">
+					<form th:if="${slot.state == 'Free' and slot.bookable and (!roomAvailability.room.staffOnly or !selectedUserIsStudent)}"
+						  method="post" action="/book">
 						<input type="hidden" name="roomId" th:value="${roomAvailability.room.id}">
 						<input type="hidden" name="userId" th:value="${selectedUserId}">
 						<input type="hidden" name="date" th:value="${availability.date}">
@@ -86,6 +87,10 @@
 							   aria-label="Purpose (optional)">
 						<button type="submit">Book</button>
 					</form>
+					<button type="button" disabled
+							th:if="${slot.state == 'Free' and slot.bookable and roomAvailability.room.staffOnly and selectedUserIsStudent}">
+						Staff only
+					</button>
 				</div>
 			</div>
 		</article>

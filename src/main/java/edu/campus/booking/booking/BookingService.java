@@ -7,13 +7,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import edu.campus.booking.room.DemoUser;
 import edu.campus.booking.room.DemoUserRepository;
 import edu.campus.booking.room.Room;
 import edu.campus.booking.room.RoomRepository;
+import edu.campus.booking.room.Role;
 
 @Service
 public class BookingService {
@@ -45,6 +46,9 @@ public class BookingService {
 				.orElseThrow(() -> new BookingRefusedException("Unknown User."));
 		Room room = roomRepository.findById(roomId)
 				.orElseThrow(() -> new BookingRefusedException("Room not found."));
+		if (room.isStaffOnly() && user.getRole() != Role.STAFF) {
+			throw new BookingRefusedException("Staff only.");
+		}
 		if (date == null || startTime == null) {
 			throw new BookingRefusedException("Select a date and Slot.");
 		}
