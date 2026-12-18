@@ -17,6 +17,16 @@ Authorization rules use the resolved User:
 
 The system records this as a trust-based campus prototype, not a secure identity system: a person can impersonate another demo User by selecting them.
 
+## Options considered and rejected
+
+### Identity (Q1)
+- **B: Simple login/accounts** — Rejected. It would solve trust and cancellation ownership, but it adds scope (accounts, sessions, and Role/account management) and is less easy to use for the first slice.
+- **C: Name + email confirmation (no account, cancellation via matching email/link)** — Rejected. It is a middle ground for cancellation ownership, but it adds email/secret-token complexity without solving Staff-only room authorization.
+
+### Booking and cancellation request payload (Q17)
+- **B: Client sends `userId` + `role`** — Rejected. The Role would come from the browser, so a forged request could claim `Staff` and book a Staff-only room.
+- **C: Client sends name and Role as free text** — Rejected. It contradicts the fixed demo User selector and reintroduces typos.
+
 ## Consequences
 
 - Booking and cancellation remain easy and testable without account setup.

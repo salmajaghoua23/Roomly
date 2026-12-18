@@ -17,6 +17,16 @@ To prevent double booking, the database enforces uniqueness:
 
 The booking service performs pre-checks to return clear messages. If a concurrent request slips past a pre-check, the database constraint violation is caught and translated into the same clear user-facing conflict message.
 
+## Options considered and rejected
+
+### Persistence (Q19)
+- **B: File-based H2 database** — Rejected. It keeps Bookings across restarts, but it leaves persistent test data, requires manual cleanup, and raises migration questions when the schema changes.
+- **C: External database (PostgreSQL, etc.)** — Rejected. It is closer to production, but infrastructure and configuration are out of scope for 4-6 user stories.
+
+### Double-booking protection (Q20)
+- **B: Server-side checks only** — Rejected. It is simpler for a sequential demo, but two simultaneous requests can both pass the check and create a double booking.
+- **C: Pessimistic lock or serializable transaction** — Rejected. It can also protect more complex rules, but it adds unnecessary complexity and contention risk for fixed Slots.
+
 ## Consequences
 
 - The database is the final guarantee against double bookings, including concurrent requests.
