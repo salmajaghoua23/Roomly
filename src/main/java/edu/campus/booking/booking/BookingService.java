@@ -3,6 +3,7 @@ package edu.campus.booking.booking;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -87,6 +88,32 @@ public class BookingService {
 			}
 			throw exception;
 		}
+	}
+
+	@Transactional
+	public List<Booking> createMultiSlotBooking(Long userId, Long roomId, LocalDate date, LocalTime startTime,
+			int durationHours, String purpose) {
+		if (durationHours < 1 || durationHours > 4) {
+			throw new BookingRefusedException("Duration must be 1 to 4 hours.");
+		}
+		int startIndex = -1;
+		for (int index = 0; index < Slot.ALL.size(); index++) {
+			if (Slot.ALL.get(index).start().equals(startTime)) {
+				startIndex = index;
+				break;
+			}
+		}
+		if (startIndex < 0) {
+			throw new BookingRefusedException("Invalid Slot.");
+		}
+		if (startIndex + durationHours > Slot.ALL.size()) {
+			throw new BookingRefusedException("Multi-slot booking must not cross 20:00.");
+		}
+		List<Booking> bookings = new ArrayList<>();
+		for (int offset = 0; offset < durationHours; offset++) {
+			bookings.add(createBooking(userId, roomId, date, Slot.ALL.get(startIndex + offset).start(), purpose));
+		}
+		return bookings;
 	}
 
 	private boolean isBookingUniqueConstraint(DataIntegrityViolationException exception) {

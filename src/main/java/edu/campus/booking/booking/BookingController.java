@@ -30,7 +30,8 @@ public class BookingController {
 	@GetMapping("/day")
 	public String day(@RequestParam(required = false) LocalDate date,
 			@RequestParam(required = false) String slot,
-			@RequestParam(required = false) Long userId, Model model) {
+			@RequestParam(required = false) Long userId,
+			@RequestParam(required = false) String duration, Model model) {
 		var users = bookingService.getDemoUsers();
 		Long selectedUserId = userId != null ? userId : users.getFirst().getId();
 		BookingService.DayView dayView = bookingService.getDayView(date, selectedUserId);
@@ -40,6 +41,7 @@ public class BookingController {
 		model.addAttribute("selectedDate", dayView.date());
 		model.addAttribute("selectedSlot", slot != null ? slot : dayView.selectedSlot().toString());
 		model.addAttribute("selectedUserId", selectedUserId);
+		model.addAttribute("selectedDuration", selectedDuration(duration));
 		model.addAttribute("selectedUserIsStudent", users.stream()
 				.filter(user -> user.getId().equals(selectedUserId))
 				.findFirst()
@@ -53,6 +55,7 @@ public class BookingController {
 			@RequestParam(required = false) String userId,
 			@RequestParam(required = false) String date,
 			@RequestParam(required = false) String startTime,
+			@RequestParam(required = false) String duration,
 			@RequestParam(required = false) String purpose, RedirectAttributes redirectAttributes) {
 		Long parsedUserId = null;
 		LocalDate parsedDate = null;
@@ -61,7 +64,13 @@ public class BookingController {
 			Long parsedRoomId = parseId(roomId, "Room");
 			parsedDate = parseDate(date);
 			LocalTime parsedStartTime = parseStartTime(startTime);
-			bookingService.createBooking(parsedUserId, parsedRoomId, parsedDate, parsedStartTime, purpose);
+			int parsedDuration = parseDuration(duration, 1);
+			if (parsedDuration == 1) {
+				bookingService.createBooking(parsedUserId, parsedRoomId, parsedDate, parsedStartTime, purpose);
+			} else {
+				bookingService.createMultiSlotBooking(parsedUserId, parsedRoomId, parsedDate,
+						parsedStartTime, parsedDuration, purpose);
+			}
 			redirectAttributes.addFlashAttribute("message", "Booking created successfully.");
 		} catch (BookingRefusedException exception) {
 			redirectAttributes.addFlashAttribute("message", exception.getMessage());
@@ -100,6 +109,25 @@ public class BookingController {
 			return LocalDate.parse(value);
 		} catch (DateTimeParseException exception) {
 			throw new BookingRefusedException("Invalid date.");
+		}
+	}
+
+	private int selectedDuration(String value) {
+		try {
+			return parseDuration(value, 1);
+		} catch (BookingRefusedException exception) {
+			return 1;
+		}
+	}
+
+	private int parseDuration(String value, int defaultValue) {
+		if (value == null || value.isBlank()) {
+			return defaultValue;
+		}
+		try {
+			return Integer.parseInt(value);
+		} catch (NumberFormatException exception) {
+			throw new BookingRefusedException("Invalid duration.");
 		}
 	}
 

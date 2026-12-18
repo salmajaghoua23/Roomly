@@ -57,6 +57,15 @@
 				</option>
 			</select>
 		</label>
+		<span class="search-divider" aria-hidden="true"></span>
+		<label class="search-field">
+			<span class="field-label">HOURS (NEXT BOOKING)</span>
+			<select name="duration" aria-label="Hours for the next booking">
+				<option th:each="hours : ${#numbers.sequence(1, 4)}"
+						th:value="${hours}" th:text="${hours}"
+						th:selected="${hours == selectedDuration}">1</option>
+			</select>
+		</label>
 		<button class="search-button" type="submit">
 			<span class="search-icon" aria-hidden="true"></span>
 			<span>Find a room</span>
@@ -131,6 +140,7 @@
 								<input type="hidden" name="userId" th:value="${selectedUserId}">
 								<input type="hidden" name="date" th:value="${availability.date}">
 								<input type="hidden" name="startTime" th:value="${slot.slot.start}">
+								<input type="hidden" name="duration" th:value="${selectedDuration}">
 								<input class="purpose-input" type="text" name="purpose" maxlength="100"
 									   placeholder="Purpose (optional)" aria-label="Purpose (optional)">
 								<button class="book-button" type="submit">Book this slot</button>
