@@ -59,11 +59,12 @@ public class BookingController {
 			@RequestParam(required = false) String purpose, RedirectAttributes redirectAttributes) {
 		Long parsedUserId = null;
 		LocalDate parsedDate = null;
+		LocalTime parsedStartTime = null;
 		try {
 			parsedUserId = parseId(userId, "User");
 			Long parsedRoomId = parseId(roomId, "Room");
 			parsedDate = parseDate(date);
-			LocalTime parsedStartTime = parseStartTime(startTime);
+			parsedStartTime = parseStartTime(startTime);
 			int parsedDuration = parseDuration(duration, 1);
 			if (parsedDuration == 1) {
 				bookingService.createBooking(parsedUserId, parsedRoomId, parsedDate, parsedStartTime, purpose);
@@ -72,10 +73,11 @@ public class BookingController {
 						parsedStartTime, parsedDuration, purpose);
 			}
 			redirectAttributes.addFlashAttribute("message", "Booking created successfully.");
+			return "redirect:" + dayUrl(parsedDate, parsedUserId);
 		} catch (BookingRefusedException exception) {
 			redirectAttributes.addFlashAttribute("message", exception.getMessage());
+			return "redirect:" + dayUrl(parsedDate, parsedUserId, parsedStartTime);
 		}
-		return "redirect:" + dayUrl(parsedDate, parsedUserId);
 	}
 
 	@PostMapping("/cancel")
@@ -143,14 +145,22 @@ public class BookingController {
 	}
 
 	private String dayUrl(LocalDate date, Long userId) {
+		return dayUrl(date, userId, null);
+	}
+
+	private String dayUrl(LocalDate date, Long userId, LocalTime startTime) {
 		StringBuilder url = new StringBuilder("/day");
+		boolean hasQuery = false;
 		if (date != null) {
 			url.append("?date=").append(date);
-			if (userId != null) {
-				url.append("&userId=").append(userId);
-			}
-		} else if (userId != null) {
-			url.append("?userId=").append(userId);
+			hasQuery = true;
+		}
+		if (userId != null) {
+			url.append(hasQuery ? "&" : "?").append("userId=").append(userId);
+			hasQuery = true;
+		}
+		if (startTime != null) {
+			url.append(hasQuery ? "&" : "?").append("slot=").append(startTime);
 		}
 		return url.toString();
 	}

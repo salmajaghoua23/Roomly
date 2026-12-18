@@ -59,6 +59,15 @@
 		</label>
 		<span class="search-divider" aria-hidden="true"></span>
 		<label class="search-field">
+			<span class="field-label">START SLOT (NEXT BOOKING)</span>
+			<select name="slot" aria-label="Start Slot for the next booking">
+				<option th:each="slotOption : ${availability.rooms.getFirst().slots()}"
+						th:value="${slotOption.slot.start}" th:text="${slotOption.slot.label}"
+						th:selected="${slotOption.slot.start.toString() == selectedSlot}">08:00 - 09:00</option>
+			</select>
+		</label>
+		<span class="search-divider" aria-hidden="true"></span>
+		<label class="search-field">
 			<span class="field-label">HOURS (NEXT BOOKING)</span>
 			<select name="duration" aria-label="Hours for the next booking">
 				<option th:each="hours : ${#numbers.sequence(1, 4)}"
