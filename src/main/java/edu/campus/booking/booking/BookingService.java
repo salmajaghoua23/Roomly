@@ -45,49 +45,13 @@ public class BookingService {
 
 	@Transactional
 	public Booking createBooking(Long userId, Long roomId, LocalDate date, LocalTime startTime, String purpose) {
-		if (userId == null || roomId == null) {
-			throw new BookingRefusedException("Select a User and Room.");
-		}
-		DemoUser user = demoUserRepository.findById(userId)
-				.orElseThrow(() -> new BookingRefusedException("Unknown User."));
-		Room room = roomRepository.findById(roomId)
-				.orElseThrow(() -> new BookingRefusedException("Room not found."));
-		if (room.isStaffOnly() && user.getRole() != Role.STAFF) {
-			throw new BookingRefusedException("Staff only.");
-		}
-		if (date == null || startTime == null) {
-			throw new BookingRefusedException("Select a date and Slot.");
-		}
-		Slot slot = Slot.ALL.stream()
-				.filter(candidate -> candidate.start().equals(startTime))
-				.findFirst()
-				.orElseThrow(() -> new BookingRefusedException("Invalid Slot."));
-
-		LocalDate today = LocalDate.now(clock);
-		if (date.isBefore(today) || date.isAfter(today.plusDays(30))) {
-			throw new BookingRefusedException("Date is outside the Booking horizon.");
-		}
-		if (date.equals(today) && !slot.start().isAfter(LocalTime.now(clock))) {
-			throw new BookingRefusedException("Slot already started.");
-		}
-		if (purpose != null && purpose.length() > 100) {
-			throw new BookingRefusedException("Purpose must be 100 characters or fewer.");
-		}
-		String cleanedPurpose = purpose == null || purpose.isBlank() ? null : purpose.trim();
-		if (bookingRepository.existsByRoomIdAndDateAndStartTime(roomId, date, slot.start())) {
-			throw new BookingRefusedException(BookingRefusedException.DOUBLE_BOOKING_MESSAGE);
-		}
-		if (bookingRepository.existsByUserIdAndDateAndStartTime(userId, date, slot.start())) {
-			throw new BookingRefusedException(BookingRefusedException.DOUBLE_BOOKING_MESSAGE);
-		}
-		try {
-			return bookingRepository.saveAndFlush(new Booking(room, user, date, slot.start(), cleanedPurpose));
-		} catch (DataIntegrityViolationException exception) {
-			if (isBookingUniqueConstraint(exception)) {
-				throw new BookingRefusedException(BookingRefusedException.DOUBLE_BOOKING_MESSAGE, exception);
-			}
-			throw exception;
-		}
+		BookingSelection selection = validateBookingSelection(userId, roomId, date);
+		Slot slot = resolveSlot(startTime);
+		validateBookingHorizon(date);
+		validateSlotStarted(date, slot);
+		String cleanedPurpose = validatePurpose(purpose);
+		validateNoDoubleBooking(userId, roomId, date, slot);
+		return persistBooking(selection.room(), selection.user(), date, slot, cleanedPurpose);
 	}
 
 	@Transactional
@@ -109,11 +73,94 @@ public class BookingService {
 		if (startIndex + durationHours > Slot.ALL.size()) {
 			throw new BookingRefusedException("Multi-slot booking must not cross 20:00.");
 		}
+
+		BookingSelection selection = validateBookingSelection(userId, roomId, date);
+		validateBookingHorizon(date);
+		List<Slot> slots = new ArrayList<>(Slot.ALL.subList(startIndex, startIndex + durationHours));
+		for (Slot slot : slots) {
+			validateSlotStarted(date, slot);
+		}
+		String cleanedPurpose = validatePurpose(purpose);
+		for (Slot slot : slots) {
+			validateNoDoubleBooking(userId, roomId, date, slot);
+		}
+
 		List<Booking> bookings = new ArrayList<>();
-		for (int offset = 0; offset < durationHours; offset++) {
-			bookings.add(createBooking(userId, roomId, date, Slot.ALL.get(startIndex + offset).start(), purpose));
+		for (Slot slot : slots) {
+			bookings.add(persistBooking(selection.room(), selection.user(), date, slot, cleanedPurpose));
 		}
 		return bookings;
+	}
+
+	private BookingSelection validateBookingSelection(Long userId, Long roomId, LocalDate date) {
+		if (userId == null || roomId == null) {
+			throw new BookingRefusedException("Select a User and Room.");
+		}
+		DemoUser user = demoUserRepository.findById(userId)
+				.orElseThrow(() -> new BookingRefusedException("Unknown User."));
+		Room room = roomRepository.findById(roomId)
+				.orElseThrow(() -> new BookingRefusedException("Room not found."));
+		if (room.isStaffOnly() && user.getRole() != Role.STAFF) {
+			throw new BookingRefusedException("Staff only.");
+		}
+		if (date == null) {
+			throw new BookingRefusedException("Select a date and Slot.");
+		}
+		return new BookingSelection(room, user);
+	}
+
+	private Slot resolveSlot(LocalTime startTime) {
+		if (startTime == null) {
+			throw new BookingRefusedException("Select a date and Slot.");
+		}
+		return Slot.ALL.stream()
+				.filter(candidate -> candidate.start().equals(startTime))
+				.findFirst()
+				.orElseThrow(() -> new BookingRefusedException("Invalid Slot."));
+	}
+
+	private void validateBookingHorizon(LocalDate date) {
+		LocalDate today = LocalDate.now(clock);
+		if (date.isBefore(today) || date.isAfter(today.plusDays(30))) {
+			throw new BookingRefusedException("Date is outside the Booking horizon.");
+		}
+	}
+
+	private void validateSlotStarted(LocalDate date, Slot slot) {
+		LocalDate today = LocalDate.now(clock);
+		if (date.equals(today) && !slot.start().isAfter(LocalTime.now(clock))) {
+			throw new BookingRefusedException("Slot already started.");
+		}
+	}
+
+	private String validatePurpose(String purpose) {
+		if (purpose != null && purpose.length() > 100) {
+			throw new BookingRefusedException("Purpose must be 100 characters or fewer.");
+		}
+		return purpose == null || purpose.isBlank() ? null : purpose.trim();
+	}
+
+	private void validateNoDoubleBooking(Long userId, Long roomId, LocalDate date, Slot slot) {
+		if (bookingRepository.existsByRoomIdAndDateAndStartTime(roomId, date, slot.start())) {
+			throw new BookingRefusedException(BookingRefusedException.DOUBLE_BOOKING_MESSAGE);
+		}
+		if (bookingRepository.existsByUserIdAndDateAndStartTime(userId, date, slot.start())) {
+			throw new BookingRefusedException(BookingRefusedException.DOUBLE_BOOKING_MESSAGE);
+		}
+	}
+
+	private Booking persistBooking(Room room, DemoUser user, LocalDate date, Slot slot, String cleanedPurpose) {
+		try {
+			return bookingRepository.saveAndFlush(new Booking(room, user, date, slot.start(), cleanedPurpose));
+		} catch (DataIntegrityViolationException exception) {
+			if (isBookingUniqueConstraint(exception)) {
+				throw new BookingRefusedException(BookingRefusedException.DOUBLE_BOOKING_MESSAGE, exception);
+			}
+			throw exception;
+		}
+	}
+
+	private record BookingSelection(Room room, DemoUser user) {
 	}
 
 	private boolean isBookingUniqueConstraint(DataIntegrityViolationException exception) {
