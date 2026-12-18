@@ -1,7 +1,8 @@
 # Warm-up : « Build a page to book a room »
 
 > Prompt unique, sans aucune précision, dans une session vierge d'OpenCode.
-> Branche jetable `warmup` (commit `e820d6b`), supprimée après observation.
+> Branche jetable `warmup` (commit `230056f`), supprimée après observation.
+> Décision : ne pas conserver cette branche ; la documentation utile a été copiée sur `main`.
 
 ## Ce que l'agent a construit
 Une appli « Roomly » en Spring Boot 21 + Thymeleaf + Spring Data JPA + H2,
