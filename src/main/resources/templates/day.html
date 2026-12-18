@@ -3,104 +3,152 @@
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>Roomly</title>
-	<style>
-		:root { color-scheme: light; font-family: Inter, Arial, sans-serif; }
-		body { margin: 0; background: #f4f7fb; color: #16243a; }
-		header { background: #16324f; color: white; padding: 1.25rem 2rem; }
-		main { max-width: 1100px; margin: 0 auto; padding: 2rem; }
-		.toolbar { display: flex; justify-content: space-between; align-items: end; gap: 1rem; margin-bottom: 1.5rem; }
-		select, input { padding: .65rem; border-radius: 8px; border: 1px solid #b9c4d1; background: white; }
-		.room-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
-		.room-card { background: white; border: 1px solid #dde4ec; border-radius: 12px; padding: 1.25rem; box-shadow: 0 4px 12px rgb(22 50 79 / 6%); }
-		.room-card h2 { margin: 0 0 .35rem; font-size: 1.1rem; }
-		.location { color: #5c6b7d; margin: 0 0 .9rem; }
-		.meta { display: flex; justify-content: space-between; gap: .5rem; }
-		.badge { border-radius: 999px; padding: .25rem .55rem; font-size: .8rem; font-weight: 700; background: #e8f1ff; color: #235d9f; }
-		.badge.staff { background: #fff0df; color: #8a4a12; }
-		.slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin-top: 1rem; }
-		.slot { border: 1px solid #dde4ec; border-radius: 8px; padding: .55rem; }
-		.slot.free { background: #f4fbf7; border-color: #b9dfc6; }
-		.slot.booked { background: #fff7ee; border-color: #e9c89b; }
-		.slot strong { display: block; font-size: .82rem; }
-		.state { font-size: .78rem; margin-top: .25rem; }
-		.slot form { margin-top: .5rem; }
-		.slot input { box-sizing: border-box; width: 100%; padding: .4rem; margin-bottom: .35rem; }
-		button { cursor: pointer; border: 0; border-radius: 7px; background: #235d9f; color: white; padding: .55rem .7rem; }
-		.message { padding: .8rem 1rem; border-radius: 8px; background: #e8f1ff; margin-bottom: 1rem; }
-	</style>
+	<title>Roomly | Find your campus space</title>
+	<link rel="stylesheet" th:href="@{/css/roomly.css}">
 </head>
 <body>
-<header>
-	<h1>Roomly</h1>
+<header class="site-header">
+	<div class="header-inner">
+		<a class="brand" href="/" aria-label="Roomly home">
+			<span class="brand-mark" aria-hidden="true">r</span>
+			<span>roomly</span>
+		</a>
+		<span class="header-caption">Campus spaces, made simple</span>
+		<a class="header-link" href="#rooms">Explore rooms <span aria-hidden="true">→</span></a>
+	</div>
 </header>
-<main>
-	<p class="message" th:if="${message}" th:text="${message}" role="status">Status message</p>
-	<section class="toolbar">
-		<div>
-			<h2>Room availability</h2>
-			<p th:text="${availability.rooms.size()} + ' Rooms · ' + ${availability.date}">Availability</p>
+
+<main class="page-shell">
+	<section class="hero" aria-labelledby="page-title">
+		<div class="hero-copy">
+			<p class="eyebrow"><span class="eyebrow-dot"></span> YOUR CAMPUS, YOUR SPACE</p>
+			<h1 id="page-title">Find a space<br>for <span>what's next.</span></h1>
+			<p class="hero-description">From focused study sessions to big team ideas, find a room that fits your day.</p>
 		</div>
-		<form method="get" action="/day">
-			<label>
-				Date
-				<input type="date" name="date" th:value="${selectedDate}">
-			</label>
-			<label>
-				Acting demo User
-				<select name="userId" aria-label="Acting demo User">
-					<option th:each="user : ${users}" th:value="${user.id}"
-							th:selected="${user.id == selectedUserId}"
-							th:text="${user.name} + ' · ' + ${#strings.capitalize(#strings.toLowerCase(user.role))}">
-					</option>
-				</select>
-			</label>
-			<button type="submit">Show availability</button>
-		</form>
+		<div class="hero-art" aria-hidden="true">
+			<div class="hero-art-sun"></div>
+			<div class="hero-art-orbit"></div>
+			<div class="hero-art-building">
+				<span></span><span></span><span></span><span></span>
+				<span></span><span></span><span></span><span></span>
+			</div>
+			<div class="hero-art-ground"></div>
+			<div class="hero-art-note">
+				<span class="hero-note-icon" aria-hidden="true">+</span>
+				<span><strong>Room to think</strong><small>Spaces for your next idea</small></span>
+			</div>
+		</div>
 	</section>
 
-	<section class="room-grid" aria-label="Rooms">
-		<article class="room-card" th:each="roomAvailability : ${availability.rooms}">
-			<h2 th:text="${roomAvailability.room.name}">Room name</h2>
-			<p class="location" th:text="${roomAvailability.room.location}">Location</p>
-			<div class="meta">
-				<span th:text="'Capacity: ' + ${roomAvailability.room.capacity}">Capacity</span>
-				<span class="badge staff" th:if="${roomAvailability.room.staffOnly}">Staff only</span>
-				<span class="badge" th:unless="${roomAvailability.room.staffOnly}">Open to all</span>
+	<p class="message" th:if="${message}" th:text="${message}" role="status">Status message</p>
+
+	<form class="search-panel" method="get" action="/day" aria-label="Find a room">
+		<label class="search-field">
+			<span class="field-label">DATE</span>
+			<input type="date" name="date" th:value="${selectedDate}">
+		</label>
+		<span class="search-divider" aria-hidden="true"></span>
+		<label class="search-field">
+			<span class="field-label">BOOKING AS</span>
+			<select name="userId" aria-label="Acting demo User">
+				<option th:each="user : ${users}" th:value="${user.id}"
+						th:selected="${user.id == selectedUserId}"
+						th:text="${user.name} + ' · ' + ${#strings.capitalize(#strings.toLowerCase(user.role))}">
+				</option>
+			</select>
+		</label>
+		<button class="search-button" type="submit">
+			<span class="search-icon" aria-hidden="true"></span>
+			<span>Find a room</span>
+		</button>
+	</form>
+
+	<section id="rooms" class="rooms-section" aria-labelledby="rooms-title">
+		<div class="section-heading">
+			<div>
+				<p class="eyebrow section-eyebrow">A GOOD DAY STARTS HERE</p>
+				<h2 id="rooms-title">Spaces to make it happen</h2>
+				<p class="section-subtitle" th:text="'Showing availability for ' + ${availability.date}">Showing availability</p>
 			</div>
-			<div class="slots">
-				<div th:each="slot : ${roomAvailability.slots}"
-					 th:class="${slot.state == 'Free'} ? 'slot free' : 'slot booked'">
-					<strong th:text="${slot.slot.label}">08:00 - 09:00</strong>
-					<div class="state" th:text="${slot.state}">Free</div>
-					<div class="state" th:if="${slot.state == 'Booked'}">
-						<span th:text="${slot.userName}">User</span>
-						<span th:if="${slot.purpose}" th:text="' · ' + ${slot.purpose}">Purpose</span>
-					</div>
-					<form th:if="${slot.cancelable}" method="post" action="/cancel">
-						<input type="hidden" name="bookingId" th:value="${slot.bookingId}">
-						<input type="hidden" name="userId" th:value="${selectedUserId}">
-						<input type="hidden" name="date" th:value="${availability.date}">
-						<button type="submit">Cancel</button>
-					</form>
-					<form th:if="${slot.state == 'Free' and slot.bookable and (!roomAvailability.room.staffOnly or !selectedUserIsStudent)}"
-						  method="post" action="/book">
-						<input type="hidden" name="roomId" th:value="${roomAvailability.room.id}">
-						<input type="hidden" name="userId" th:value="${selectedUserId}">
-						<input type="hidden" name="date" th:value="${availability.date}">
-						<input type="hidden" name="startTime" th:value="${slot.slot.start}">
-						<input type="text" name="purpose" maxlength="100" placeholder="Purpose (optional)"
-							   aria-label="Purpose (optional)">
-						<button type="submit">Book</button>
-					</form>
-					<button type="button" disabled
-							th:if="${slot.state == 'Free' and slot.bookable and roomAvailability.room.staffOnly and selectedUserIsStudent}">
-						Staff only
-					</button>
+			<span class="room-count" th:text="${availability.rooms.size()} + ' spaces'">6 spaces</span>
+		</div>
+
+		<div class="room-grid" aria-label="Rooms">
+			<article class="room-card" th:each="roomAvailability : ${availability.rooms}">
+				<div class="room-art" th:classappend="${roomAvailability.room.staffOnly} ? ' room-art-staff' : ''"
+					 aria-hidden="true">
+					<span class="room-art-sun"></span>
+					<span class="room-art-building">
+						<span></span><span></span><span></span><span></span>
+						<span></span><span></span><span></span><span></span>
+						<span></span><span></span><span></span><span></span>
+					</span>
+					<span class="room-art-ground"></span>
 				</div>
-			</div>
-		</article>
+				<div class="room-content">
+					<div class="room-title-row">
+						<div>
+							<h3 th:text="${roomAvailability.room.name}">Room name</h3>
+							<p class="room-location">
+								<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 18s6-5.3 6-10a6 6 0 1 0-12 0c0 4.7 6 10 6 10Z"></path><circle cx="10" cy="8" r="2"></circle></svg>
+								<span th:text="${roomAvailability.room.location}">Building · Floor</span>
+							</p>
+						</div>
+						<span class="room-badge staff-badge" th:if="${roomAvailability.room.staffOnly}">Staff only</span>
+						<span class="room-badge open-badge" th:unless="${roomAvailability.room.staffOnly}">Open to all</span>
+					</div>
+
+					<div class="room-meta">
+						<span><strong th:text="${roomAvailability.room.capacity}">4</strong> seats</span>
+						<span class="meta-dot" aria-hidden="true"></span>
+						<span>Hourly booking</span>
+					</div>
+
+					<div class="slots-heading">
+						<h4>Time slots</h4>
+						<span>1 hour each</span>
+					</div>
+					<div class="slots">
+						<div th:each="slot : ${roomAvailability.slots}"
+							 th:class="${slot.state == 'Free'} ? 'slot-tile free' : 'slot-tile booked'">
+							<div class="slot-topline">
+								<strong th:text="${slot.slot.label}">08:00 - 09:00</strong>
+								<span class="state-pill" th:text="${slot.state}">Free</span>
+							</div>
+							<div class="slot-booking" th:if="${slot.state == 'Booked'}">
+								<span th:text="${slot.userName}">User</span>
+								<span th:if="${slot.purpose}" th:text="' · ' + ${slot.purpose}">Purpose</span>
+							</div>
+							<form class="booking-form" th:if="${slot.cancelable}" method="post" action="/cancel">
+								<input type="hidden" name="bookingId" th:value="${slot.bookingId}">
+								<input type="hidden" name="userId" th:value="${selectedUserId}">
+								<input type="hidden" name="date" th:value="${availability.date}">
+								<button class="cancel-button" type="submit">Cancel booking</button>
+							</form>
+							<form class="booking-form" th:if="${slot.state == 'Free' and slot.bookable and (!roomAvailability.room.staffOnly or !selectedUserIsStudent)}"
+								  method="post" action="/book">
+								<input type="hidden" name="roomId" th:value="${roomAvailability.room.id}">
+								<input type="hidden" name="userId" th:value="${selectedUserId}">
+								<input type="hidden" name="date" th:value="${availability.date}">
+								<input type="hidden" name="startTime" th:value="${slot.slot.start}">
+								<input class="purpose-input" type="text" name="purpose" maxlength="100"
+									   placeholder="Purpose (optional)" aria-label="Purpose (optional)">
+								<button class="book-button" type="submit">Book this slot</button>
+							</form>
+							<button class="disabled-book-button" type="button" disabled
+									th:if="${slot.state == 'Free' and slot.bookable and roomAvailability.room.staffOnly and selectedUserIsStudent}">
+								Available to Staff
+							</button>
+						</div>
+					</div>
+				</div>
+			</article>
+		</div>
 	</section>
 </main>
+
+<footer class="site-footer">
+	<p><span class="brand-footer">roomly</span> · Your campus, a little more connected.</p>
+</footer>
 </body>
 </html>

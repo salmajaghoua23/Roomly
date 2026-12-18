@@ -69,11 +69,21 @@ class BookingWalkingSkeletonTests {
 				.andExpect(status().isOk())
 				.andExpect(view().name("day"))
 				.andExpect(model().attributeExists("rooms", "users"))
+				.andExpect(content().string(containsString("/css/roomly.css")))
+				.andExpect(content().string(containsString("search-panel")))
 				.andExpect(content().string(containsString("Study Room A")))
 				.andExpect(content().string(containsString("Executive Conference Room")))
 				.andExpect(content().string(containsString("Staff only")))
 				.andExpect(content().string(containsString("Amina")))
 				.andExpect(content().string(containsString("Sara")));
+	}
+
+	@Test
+	void servesRoomlyStylesheet() throws Exception {
+		mockMvc.perform(get("/css/roomly.css"))
+				.andExpect(status().isOk())
+				.andExpect(content().contentTypeCompatibleWith("text/css"))
+				.andExpect(content().string(containsString(".room-grid")));
 	}
 
 	@Test

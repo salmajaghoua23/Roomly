@@ -1,7 +1,9 @@
 # ADR 0002: Fixed one-hour slot grid
 
-- Status: Accepted
+- Status: Superseded by ADR 0005 and ADR 0006
 - Date: 2026-12-14
+
+> Note: the fixed 1-hour Slot grid remains in force. ADR 0005 and ADR 0006 supersede only the one-click-per-Slot booking flow and the single-Slot-per-action rule.
 
 ## Context
 
